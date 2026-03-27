@@ -24,6 +24,7 @@ const App: React.FC = () => {
     const [errors, setErrors] = useState<FormErrors>({});
     const [touched, setTouched] = useState<Partial<Record<keyof FormData, boolean>>>({});
     const [isSubmitted, setIsSubmitted] = useState(false);
+    const [passwordMismatchError, setPasswordMismatchError] = useState<string>('');
 
     const validate = useCallback((data: FormData): FormErrors => {
         const newErrors: FormErrors = {};
@@ -94,6 +95,13 @@ const App: React.FC = () => {
         setErrors(newErrors);
     }, [formData, validate]);
 
+    // Clear password mismatch error when switching views (AC4)
+    useEffect(() => {
+        if (isSubmitted) {
+            setPasswordMismatchError('');
+        }
+    }, [isSubmitted]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -106,6 +114,9 @@ const App: React.FC = () => {
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        // Clear password mismatch error on resubmission (AC5)
+        setPasswordMismatchError('');
+        
         setTouched({
           firstName: true, lastName: true, username: true, password: true,
           confirmPassword: true, phoneNumber: true, recoveryEmail: true,
@@ -113,6 +124,13 @@ const App: React.FC = () => {
         });
         const finalErrors = validate(formData);
         setErrors(finalErrors);
+        
+        // Check for password mismatch and set error below submit button (AC1, AC2)
+        if (formData.password && formData.confirmPassword && formData.password !== formData.confirmPassword) {
+            setPasswordMismatchError('Passwords do not match');
+        }
+        
+        // Prevent registration when passwords don't match (AC3)
         if (Object.keys(finalErrors).length === 0) {
             setIsSubmitted(true);
         }
@@ -177,6 +195,11 @@ const App: React.FC = () => {
                             <button type="submit" className="w-full bg-blue-600 text-white py-2.5 px-4 rounded-md font-semibold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
                                 Create Account
                             </button>
+                            
+                            {/* Password mismatch error below submit button (AC2) */}
+                            {passwordMismatchError && (
+                                <p className="text-sm text-red-600 text-center">{passwordMismatchError}</p>
+                            )}
                         </form>
                     </>
                 )}
